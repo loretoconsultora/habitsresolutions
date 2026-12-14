@@ -57,8 +57,18 @@ export const WEEKLY_ROUTINE: Record<number, DayRoutine> = {
   0: { focus: "Recuperación", am: MANANA, pm: NOCHE_RECUPERACION },
 };
 
+const EYE_CREAM = step("Crema contorno de ojos");
+
+/** Inserta la crema de contorno de ojos antes de la crema facial (o al final si no hay). */
+function withEyeCream(steps: Step[]): Step[] {
+  const i = steps.findIndex((x) => x.name.startsWith("Crema"));
+  const at = i === -1 ? steps.length : i;
+  return [...steps.slice(0, at), EYE_CREAM, ...steps.slice(at)];
+}
+
 export function routineFor(day: string): DayRoutine {
-  return WEEKLY_ROUTINE[parseKey(day).getDay()];
+  const r = WEEKLY_ROUTINE[parseKey(day).getDay()];
+  return { ...r, am: withEyeCream(r.am), pm: withEyeCream(r.pm) };
 }
 
 export function isMomentDone(entry: SkincareDay | undefined, m: Moment): boolean {
