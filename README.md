@@ -37,4 +37,4 @@ npm install
 npm run dev
 ```
 
-Se despliega en Vercel desde este repositorio.
+Se despliega en Vercel desde este repositorio: la rama `main` publica en producción (habitsresolutions.vercel.app).
