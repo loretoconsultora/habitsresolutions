@@ -48,6 +48,7 @@ export const WEEKLY_ROUTINE: Record<number, DayRoutine> = {
     focus: "Exfoliación opcional",
     am: MANANA,
     pm: [
+      step("Limpiador"),
       optional("Effaclar Sérum Concentrado (si tu piel está completamente recuperada)"),
       step("Crema hidratante"),
     ],
