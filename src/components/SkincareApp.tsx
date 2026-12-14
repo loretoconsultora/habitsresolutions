@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import MilestoneBanner from "@/components/MilestoneBanner";
 import { addDays, parseKey, todayKey, useAppState } from "@/lib/store";
 import {
   MILESTONES,
@@ -10,7 +11,6 @@ import {
   congratsText,
   isDayComplete,
   isMomentDone,
-  reachedMilestone,
   routineFor,
   skincareBestStreak,
   skincareStreak,
@@ -43,7 +43,6 @@ export default function SkincareApp() {
   const log = state.skincare.log;
   const streak = skincareStreak(state, today);
   const best = skincareBestStreak(state, today);
-  const milestone = reachedMilestone(streak);
   const completeDays = Object.keys(log).filter((d) => d >= SKINCARE_START && d <= today && isDayComplete(log[d])).length;
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
@@ -58,13 +57,7 @@ export default function SkincareApp() {
 
   return (
     <div className="flex flex-col gap-6">
-      {milestone && (
-        <div className="rounded-3xl bg-gradient-to-br from-pink-400 to-rose-500 p-5 text-white shadow-lg shadow-rose-500/20">
-          <p className="text-3xl">{milestone >= 30 ? "🏆" : milestone >= 7 ? "🌟" : milestone >= 5 ? "✨" : "🎉"}</p>
-          <p className="mt-2 text-lg font-semibold">{congratsText(streak)}</p>
-          <p className="text-sm opacity-90">Lograste el hito de {milestone} días. ¡Sigue así!</p>
-        </div>
-      )}
+      <MilestoneBanner streak={streak} text={congratsText(streak)} unit="días" />
 
       <div className="grid grid-cols-3 gap-3">
         <Stat value={`${streak}`} label="Racha actual (días)" />

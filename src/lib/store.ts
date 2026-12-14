@@ -34,6 +34,8 @@ export type ExerciseState = {
 
 export const DEFAULT_ARM_NAMES = ["Ejercicio de brazo 1", "Ejercicio de brazo 2", "Ejercicio de brazo 3"];
 
+export type HobbyEntry = { id: string; date: string; note: string; details?: Record<string, string> };
+
 export type AppState = {
   version: 1;
   profile: { name: string };
@@ -41,6 +43,7 @@ export type AppState = {
   resolutions: Resolution[];
   skincare: { log: Record<string, SkincareDay> };
   exercise: ExerciseState;
+  hobbies: Record<string, HobbyEntry[]>;
 };
 
 const KEY = "habitsresolutions:v1";
@@ -51,6 +54,7 @@ const EMPTY: AppState = {
   resolutions: [],
   skincare: { log: {} },
   exercise: { armNames: DEFAULT_ARM_NAMES, arms: {}, gym: [], extras: [] },
+  hobbies: {},
 };
 
 export const CATEGORIES = [
@@ -88,6 +92,11 @@ export function addDays(key: string, n: number): string {
 export function weekStart(day: string): string {
   const offset = (parseKey(day).getDay() + 6) % 7;
   return addDays(day, -offset);
+}
+
+/** Días entre dos fechas (b - a). */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((parseKey(b).getTime() - parseKey(a).getTime()) / 86_400_000);
 }
 
 export function todayKey(): string {
@@ -158,6 +167,7 @@ function sanitize(value: unknown): AppState {
       gym: Array.isArray(ex?.gym) ? ex.gym : [],
       extras: Array.isArray(ex?.extras) ? ex.extras : [],
     },
+    hobbies: isRecord(v.hobbies) ? v.hobbies : {},
   };
 }
 

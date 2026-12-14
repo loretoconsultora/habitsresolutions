@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import MilestoneBanner from "@/components/MilestoneBanner";
+import { armsCongrats, gymCongrats } from "@/lib/celebrations";
 import { type AppState, addDays, parseKey, todayKey, useAppState, weekStart } from "@/lib/store";
 import {
   ARM_REPS,
@@ -49,8 +51,13 @@ export default function ExerciseApp() {
     setDay(null);
   };
 
+  const arms = armsStreak(state, today);
+  const gym = gymWeekStreak(state, today);
+
   return (
     <div className="flex flex-col gap-6">
+      <MilestoneBanner streak={arms} text={armsCongrats(arms)} unit="días de brazos" />
+      <MilestoneBanner streak={gym} text={gymCongrats(gym)} unit="semanas de gym" />
       {recs.length > 0 && (
         <div className="rounded-3xl bg-gradient-to-br from-violet-400 to-indigo-500 p-5 text-white shadow-lg shadow-indigo-500/20">
           <p className="font-semibold">⭐ Recordatorio de la semana</p>

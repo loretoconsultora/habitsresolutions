@@ -4,7 +4,19 @@ import Link from "next/link";
 import { useState } from "react";
 import { parseKey, setName, todayKey, useAppState, weekStart } from "@/lib/store";
 import { GYM_WEEKLY_GOAL, armsDone, gymCount, recommendations } from "@/lib/exercise";
-import { congratsText, isMomentDone, reachedMilestone, routineFor, skincareStreak } from "@/lib/skincare";
+import { isMomentDone, routineFor, skincareStreak } from "@/lib/skincare";
+import { celebrations, milestoneIcon } from "@/lib/celebrations";
+import {
+  HOBBIES,
+  entriesInPeriod,
+  hobbyStreak,
+  isEnabled,
+  periodEnd,
+  periodStart,
+  plural,
+} from "@/lib/hobbies";
+
+const fullDate = new Intl.DateTimeFormat("es", { day: "numeric", month: "long" });
 
 const longDate = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" });
 
@@ -26,7 +38,7 @@ export default function Home() {
 
   const today = todayKey();
   const streak = skincareStreak(state, today);
-  const milestone = reachedMilestone(streak);
+  const congrats = celebrations(state, today);
   const entry = state.skincare.log[today];
   const habitsDone = state.habits.filter((h) => h.done.includes(today)).length;
 
@@ -45,16 +57,23 @@ export default function Home() {
         </p>
       </header>
 
-      {milestone && (
-        <Link
-          href="/skincare"
-          className="rounded-3xl bg-gradient-to-br from-pink-400 to-rose-500 p-5 text-white shadow-lg shadow-rose-500/20"
-        >
-          <p className="text-lg font-semibold">🎉 {congratsText(streak)}</p>
-        </Link>
+      {congrats.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {congrats.map((c) => (
+            <Link
+              key={c.key}
+              href={c.href}
+              className="rounded-3xl bg-gradient-to-br from-pink-400 to-rose-500 px-5 py-4 text-white shadow-lg shadow-rose-500/20"
+            >
+              <p className="font-semibold">
+                {milestoneIcon(c.milestone)} {c.text}
+              </p>
+            </Link>
+          ))}
+        </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Category title="Bienestar">
         <SectionCard
           href="/skincare"
           icon="🧴"
@@ -89,7 +108,50 @@ export default function Home() {
             )}
           </div>
         </SectionCard>
+      </Category>
 
+      <Category title="Hobbies">
+        {HOBBIES.map((h) => {
+          if (!isEnabled(h, today)) {
+            return (
+              <div
+                key={h.id}
+                className="flex min-h-36 flex-col rounded-3xl border-2 border-dashed border-stone-200 p-5 text-stone-400 dark:border-stone-800"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-3xl grayscale">{h.icon}</span>
+                  <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium dark:bg-stone-800">Próximamente</span>
+                </div>
+                <p className="mt-3 text-lg font-semibold text-stone-500">{h.name}</p>
+                <p className="text-sm">🔒 Se habilita el {fullDate.format(parseKey(h.start))}</p>
+              </div>
+            );
+          }
+          const p = periodStart(h, today);
+          const n = entriesInPeriod(state, h, p).length;
+          const hs = hobbyStreak(state, h, today);
+          return (
+            <SectionCard key={h.id} href={`/${h.id}`} icon={h.icon} title={h.name} color={h.color}>
+              <div className="flex flex-col gap-1 text-sm">
+                {h.goal === null ? (
+                  <span>{plural(n, h.unit)} esta {h.periodUnit[0]} · meta por definir</span>
+                ) : (
+                  <span>
+                    {n >= h.goal ? "✅" : "⏳"} {n}/{h.goal} {h.periodWeeks === 1 ? "esta semana" : `hasta el ${fullDate.format(parseKey(periodEnd(h, p)))}`}
+                  </span>
+                )}
+                {h.goal !== null && (
+                  <span className="text-stone-600 dark:text-stone-400">
+                    🔥 Racha: {plural(hs, h.periodUnit)}
+                  </span>
+                )}
+              </div>
+            </SectionCard>
+          );
+        })}
+      </Category>
+
+      <Category title="Metas">
         <SectionCard
           href="/habitos"
           icon="🎯"
@@ -102,13 +164,17 @@ export default function Home() {
               : `${habitsDone} de ${state.habits.length} hábitos hoy`}
           </p>
         </SectionCard>
-
-        <div className="flex min-h-36 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-stone-200 p-5 text-center text-sm text-stone-400 dark:border-stone-800">
-          <span className="text-2xl">＋</span>
-          Próximas secciones
-        </div>
-      </div>
+      </Category>
     </div>
+  );
+}
+
+function Category({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xs font-semibold uppercase tracking-widest text-stone-500">{title}</h2>
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    </section>
   );
 }
 
