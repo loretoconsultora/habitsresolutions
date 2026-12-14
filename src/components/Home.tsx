@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { parseKey, setName, todayKey, useAppState } from "@/lib/store";
+import { parseKey, setName, todayKey, useAppState, weekStart } from "@/lib/store";
+import { GYM_WEEKLY_GOAL, armsDone, gymCount, recommendations } from "@/lib/exercise";
 import { congratsText, isMomentDone, reachedMilestone, routineFor, skincareStreak } from "@/lib/skincare";
 
 const longDate = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" });
@@ -68,6 +69,25 @@ export default function Home() {
           <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
             🔥 Racha: {streak} {streak === 1 ? "día" : "días"}
           </p>
+        </SectionCard>
+
+        <SectionCard
+          href="/ejercicio"
+          icon="🏃"
+          title="Ejercicio"
+          color="from-sky-100 to-indigo-50 dark:from-sky-950/60 dark:to-stone-900"
+        >
+          <div className="flex flex-col gap-1 text-sm">
+            <span>
+              🏋️ Gym: {gymCount(state, weekStart(today))}/{GYM_WEEKLY_GOAL} esta semana
+            </span>
+            <span>💪 Brazos hoy: {armsDone(state, today).length}/3</span>
+            {recommendations(state, today).length > 0 && (
+              <span className="text-indigo-700 dark:text-indigo-300">
+                ⭐ Recuerda: {recommendations(state, today).map((r) => r.discipline).join(", ")}
+              </span>
+            )}
+          </div>
         </SectionCard>
 
         <SectionCard

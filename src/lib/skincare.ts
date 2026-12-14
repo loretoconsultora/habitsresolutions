@@ -140,8 +140,4 @@ export function congratsText(streak: number): string {
   return `¡Felicidades, llevas ${streak} ${streak === 1 ? "día" : "días"} haciendo tu rutina de skin care!`;
 }
 
-/** Lunes de la semana que contiene `day`. */
-export function weekStart(day: string): string {
-  const offset = (parseKey(day).getDay() + 6) % 7;
-  return addDays(day, -offset);
-}
+export { weekStart } from "@/lib/store";

@@ -23,12 +23,24 @@ export type Resolution = {
 export type RoutineEntry = { steps: string[]; done: boolean };
 export type SkincareDay = { am?: RoutineEntry; pm?: RoutineEntry };
 
+export type ExtraActivity = { id: string; date: string; discipline: string; rating: number };
+
+export type ExerciseState = {
+  armNames: string[];
+  arms: Record<string, number[]>; // fecha -> índices de ejercicios de brazo hechos
+  gym: string[]; // fechas con gym
+  extras: ExtraActivity[];
+};
+
+export const DEFAULT_ARM_NAMES = ["Ejercicio de brazo 1", "Ejercicio de brazo 2", "Ejercicio de brazo 3"];
+
 export type AppState = {
   version: 1;
   profile: { name: string };
   habits: Habit[];
   resolutions: Resolution[];
   skincare: { log: Record<string, SkincareDay> };
+  exercise: ExerciseState;
 };
 
 const KEY = "habitsresolutions:v1";
@@ -38,6 +50,7 @@ const EMPTY: AppState = {
   habits: [],
   resolutions: [],
   skincare: { log: {} },
+  exercise: { armNames: DEFAULT_ARM_NAMES, arms: {}, gym: [], extras: [] },
 };
 
 export const CATEGORIES = [
@@ -69,6 +82,12 @@ export function addDays(key: string, n: number): string {
   const d = parseKey(key);
   d.setDate(d.getDate() + n);
   return dateKey(d);
+}
+
+/** Lunes de la semana que contiene `day`. */
+export function weekStart(day: string): string {
+  const offset = (parseKey(day).getDay() + 6) % 7;
+  return addDays(day, -offset);
 }
 
 export function todayKey(): string {
@@ -124,12 +143,21 @@ function sanitize(value: unknown): AppState {
   if (!value || typeof value !== "object") return EMPTY;
   const v = value as Partial<AppState>;
   const log = v.skincare?.log;
+  const ex = v.exercise;
+  const isRecord = (x: unknown): x is Record<string, never> => !!x && typeof x === "object" && !Array.isArray(x);
   return {
     version: 1,
     profile: { name: typeof v.profile?.name === "string" ? v.profile.name : "" },
     habits: Array.isArray(v.habits) ? v.habits : [],
     resolutions: Array.isArray(v.resolutions) ? v.resolutions : [],
-    skincare: { log: log && typeof log === "object" && !Array.isArray(log) ? log : {} },
+    skincare: { log: isRecord(log) ? log : {} },
+    exercise: {
+      armNames:
+        Array.isArray(ex?.armNames) && ex.armNames.length === 3 ? ex.armNames.map(String) : DEFAULT_ARM_NAMES,
+      arms: isRecord(ex?.arms) ? ex.arms : {},
+      gym: Array.isArray(ex?.gym) ? ex.gym : [],
+      extras: Array.isArray(ex?.extras) ? ex.extras : [],
+    },
   };
 }
 
