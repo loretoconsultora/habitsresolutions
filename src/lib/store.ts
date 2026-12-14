@@ -36,6 +36,13 @@ export const DEFAULT_ARM_NAMES = ["Ejercicio de brazo 1", "Ejercicio de brazo 2"
 
 export type HobbyEntry = { id: string; date: string; note: string; details?: Record<string, string> };
 
+export type Book = { id: string; title: string; author: string; startedAt: string; finishedAt: string | null };
+
+export type ReadingState = {
+  books: Book[];
+  log: Record<string, string>; // fecha -> id del libro leído ese día
+};
+
 export type AppState = {
   version: 1;
   profile: { name: string };
@@ -44,6 +51,7 @@ export type AppState = {
   skincare: { log: Record<string, SkincareDay> };
   exercise: ExerciseState;
   hobbies: Record<string, HobbyEntry[]>;
+  reading: ReadingState;
 };
 
 const KEY = "habitsresolutions:v1";
@@ -55,6 +63,7 @@ const EMPTY: AppState = {
   skincare: { log: {} },
   exercise: { armNames: DEFAULT_ARM_NAMES, arms: {}, gym: [], extras: [] },
   hobbies: {},
+  reading: { books: [], log: {} },
 };
 
 export const CATEGORIES = [
@@ -168,6 +177,10 @@ function sanitize(value: unknown): AppState {
       extras: Array.isArray(ex?.extras) ? ex.extras : [],
     },
     hobbies: isRecord(v.hobbies) ? v.hobbies : {},
+    reading: {
+      books: Array.isArray(v.reading?.books) ? v.reading.books : [],
+      log: isRecord(v.reading?.log) ? v.reading.log : {},
+    },
   };
 }
 

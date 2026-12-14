@@ -3,6 +3,7 @@
 import { type AppState, todayKey } from "@/lib/store";
 import { congratsText, reachedMilestone, skincareStreak } from "@/lib/skincare";
 import { armsStreak, gymWeekStreak } from "@/lib/exercise";
+import { readingCongrats, readingStreak } from "@/lib/reading";
 import { HOBBIES, hobbyStreak, isEnabled, streakCongrats } from "@/lib/hobbies";
 
 export type Celebration = { key: string; href: string; text: string; milestone: number };
@@ -28,6 +29,8 @@ export function celebrations(state: AppState, today = todayKey()): Celebration[]
   push("brazos", "/ejercicio", arms, armsCongrats(arms));
   const gym = gymWeekStreak(state, today);
   push("gym", "/ejercicio", gym, gymCongrats(gym));
+  const read = readingStreak(state, today);
+  push("lectura", "/lectura", read, readingCongrats(read));
   for (const h of HOBBIES) {
     if (!isEnabled(h, today)) continue;
     const n = hobbyStreak(state, h, today);

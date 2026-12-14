@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { parseKey, setName, todayKey, useAppState, weekStart } from "@/lib/store";
+import { type AppState, parseKey, setName, todayKey, useAppState, weekStart } from "@/lib/store";
+import { MIN_PAGES, currentBook, readOn, readingStreak } from "@/lib/reading";
 import { GYM_WEEKLY_GOAL, armsDone, gymCount, recommendations } from "@/lib/exercise";
 import { isMomentDone, routineFor, skincareStreak } from "@/lib/skincare";
 import { celebrations, milestoneIcon } from "@/lib/celebrations";
 import {
   HOBBIES,
+  type HobbyConfig,
   entriesInPeriod,
   hobbyStreak,
   isEnabled,
@@ -111,44 +113,33 @@ export default function Home() {
       </Category>
 
       <Category title="Hobbies">
-        {HOBBIES.map((h) => {
-          if (!isEnabled(h, today)) {
-            return (
-              <div
-                key={h.id}
-                className="flex min-h-36 flex-col rounded-3xl border-2 border-dashed border-stone-200 p-5 text-stone-400 dark:border-stone-800"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-3xl grayscale">{h.icon}</span>
-                  <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium dark:bg-stone-800">Próximamente</span>
-                </div>
-                <p className="mt-3 text-lg font-semibold text-stone-500">{h.name}</p>
-                <p className="text-sm">🔒 Se habilita el {fullDate.format(parseKey(h.start))}</p>
-              </div>
-            );
-          }
-          const p = periodStart(h, today);
-          const n = entriesInPeriod(state, h, p).length;
-          const hs = hobbyStreak(state, h, today);
-          return (
-            <SectionCard key={h.id} href={`/${h.id}`} icon={h.icon} title={h.name} color={h.color}>
-              <div className="flex flex-col gap-1 text-sm">
-                {h.goal === null ? (
-                  <span>{plural(n, h.unit)} esta {h.periodUnit[0]} · meta por definir</span>
-                ) : (
-                  <span>
-                    {n >= h.goal ? "✅" : "⏳"} {n}/{h.goal} {h.periodWeeks === 1 ? "esta semana" : `hasta el ${fullDate.format(parseKey(periodEnd(h, p)))}`}
-                  </span>
-                )}
-                {h.goal !== null && (
-                  <span className="text-stone-600 dark:text-stone-400">
-                    🔥 Racha: {plural(hs, h.periodUnit)}
-                  </span>
-                )}
-              </div>
-            </SectionCard>
-          );
-        })}
+        {HOBBIES.filter((h) => h.category === "hobbies").map((h) => (
+          <HobbyCard key={h.id} h={h} state={state} today={today} />
+        ))}
+      </Category>
+
+      <Category title="Crecimiento Personal">
+        <SectionCard
+          href="/lectura"
+          icon="📖"
+          title="Lectura"
+          color="from-emerald-100 to-lime-50 dark:from-emerald-950/60 dark:to-stone-900"
+        >
+          <div className="flex flex-col gap-1 text-sm">
+            <span>
+              {readOn(state, today) ? "✅" : "⏳"} Hoy: mínimo {MIN_PAGES} páginas
+            </span>
+            <span className="truncate text-stone-600 dark:text-stone-400">
+              {currentBook(state) ? `📚 ${currentBook(state)!.title}` : "📚 Agrega tu próximo libro"}
+            </span>
+            <span className="text-stone-600 dark:text-stone-400">
+              🔥 Racha: {readingStreak(state, today)} {readingStreak(state, today) === 1 ? "día" : "días"}
+            </span>
+          </div>
+        </SectionCard>
+        {HOBBIES.filter((h) => h.category === "crecimiento").map((h) => (
+          <HobbyCard key={h.id} h={h} state={state} today={today} />
+        ))}
       </Category>
 
       <Category title="Metas">
@@ -166,6 +157,44 @@ export default function Home() {
         </SectionCard>
       </Category>
     </div>
+  );
+}
+
+function HobbyCard({ h, state, today }: { h: HobbyConfig; state: AppState; today: string }) {
+  if (!isEnabled(h, today)) {
+    return (
+      <div
+        className="flex min-h-36 flex-col rounded-3xl border-2 border-dashed border-stone-200 p-5 text-stone-400 dark:border-stone-800"
+      >
+        <div className="flex items-center justify-between">
+          <span className="text-3xl grayscale">{h.icon}</span>
+          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium dark:bg-stone-800">Próximamente</span>
+        </div>
+        <p className="mt-3 text-lg font-semibold text-stone-500">{h.name}</p>
+        <p className="text-sm">🔒 Se habilita el {fullDate.format(parseKey(h.start))}</p>
+      </div>
+    );
+  }
+  const p = periodStart(h, today);
+  const n = entriesInPeriod(state, h, p).length;
+  const hs = hobbyStreak(state, h, today);
+  return (
+    <SectionCard href={`/${h.id}`} icon={h.icon} title={h.name} color={h.color}>
+      <div className="flex flex-col gap-1 text-sm">
+        {h.goal === null ? (
+          <span>{plural(n, h.unit)} esta {h.periodUnit[0]} · meta por definir</span>
+        ) : (
+          <span>
+            {n >= h.goal ? "✅" : "⏳"} {n}/{h.goal} {h.periodWeeks === 1 ? "esta semana" : `hasta el ${fullDate.format(parseKey(periodEnd(h, p)))}`}
+          </span>
+        )}
+        {h.goal !== null && (
+          <span className="text-stone-600 dark:text-stone-400">
+            🔥 Racha: {plural(hs, h.periodUnit)}
+          </span>
+        )}
+      </div>
+    </SectionCard>
   );
 }
 

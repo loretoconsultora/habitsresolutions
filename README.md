@@ -15,6 +15,11 @@ App web personal con un inicio de bienvenida y tarjetas agrupadas por categoría
 - **Escultura** (`/escultura`): se habilita el 4 de enero de 2027; meta por definir.
 - **Patinaje sobre hielo** (`/patinaje`): se habilita el 1 de febrero de 2027; una asistencia por semana.
 
+**Crecimiento Personal**
+
+- **Lectura** (`/lectura`): casilla diaria "Lectura de mínimo 15 páginas", asociada al libro en curso. Un libro a la vez: al terminarlo se puede empezar otro.
+- **Escuchar Podcast** (`/podcast`): mínimo 2 capítulos por semana; al marcar cada casilla se registran título del podcast, autor y aprendizajes destacados.
+
 Todas las rachas (días o semanas seguidas) muestran una felicitación al llegar a 3, 5, 7 y 30, en su sección y en el inicio.
 
 **Metas**

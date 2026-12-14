@@ -145,7 +145,11 @@ export default function HobbyApp({ id }: { id: HobbyId }) {
             </div>
           </>
         ) : (
-          <WorkLog h={h} days={days.filter((d) => d <= today)} entries={inPeriod} today={today} key={start} />
+          h.mode === "slots" ? (
+            <SlotsLog h={h} days={days.filter((d) => d <= today)} entries={inPeriod} today={today} key={start} />
+          ) : (
+            <WorkLog h={h} days={days.filter((d) => d <= today)} entries={inPeriod} today={today} key={start} />
+          )
         )}
       </section>
 
@@ -180,16 +184,37 @@ export default function HobbyApp({ id }: { id: HobbyId }) {
   );
 }
 
-function WorkLog({
+const field =
+  "rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-fuchsia-400 dark:border-stone-700 dark:bg-stone-900";
+
+function EntryDetails({ h, e }: { h: HobbyConfig; e: HobbyEntry }) {
+  return (
+    <span className="flex-1">
+      <span className="font-medium">{e.note || `Sin título`}</span>
+      <span className="block text-xs text-stone-500 first-letter:uppercase">{longDate.format(parseKey(e.date))}</span>
+      {(h.extraFields ?? []).map((f) =>
+        e.details?.[f.key] ? (
+          <span key={f.key} className="mt-1 block whitespace-pre-line text-xs text-stone-600 dark:text-stone-400">
+            <span className="font-medium">{f.label}:</span> {e.details[f.key]}
+          </span>
+        ) : null,
+      )}
+    </span>
+  );
+}
+
+function EntryForm({
   h,
   days,
-  entries: list,
   today,
+  onSaved,
+  onCancel,
 }: {
   h: HobbyConfig;
   days: string[];
-  entries: HobbyEntry[];
   today: string;
+  onSaved?: () => void;
+  onCancel?: () => void;
 }) {
   const [note, setNote] = useState("");
   const [details, setDetails] = useState<Record<string, string>>({});
@@ -198,23 +223,86 @@ function WorkLog({
   const [date, setDate] = useState(days.includes(today) ? today : days[days.length - 1] ?? today);
 
   return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!valid) return;
+        const clean = Object.fromEntries(fields.map((f) => [f.key, (details[f.key] ?? "").trim()]).filter(([, v]) => v));
+        addEntry(h, date, note.trim(), fields.length ? clean : undefined);
+        setNote("");
+        setDetails({});
+        onSaved?.();
+      }}
+      className="flex flex-col gap-2 rounded-xl border border-dashed border-stone-300 p-3 dark:border-stone-700"
+    >
+      <p className="text-sm font-medium">Registrar {h.unit[0]}</p>
+      <input
+        autoFocus={!!onCancel}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder={h.titleLabel ?? "¿Qué hiciste? (opcional)"}
+        aria-label={h.titleLabel}
+        maxLength={120}
+        className={field}
+      />
+      {fields.map((f) =>
+        f.multiline === false ? (
+          <input
+            key={f.key}
+            value={details[f.key] ?? ""}
+            onChange={(e) => setDetails({ ...details, [f.key]: e.target.value })}
+            placeholder={f.label}
+            aria-label={f.label}
+            maxLength={120}
+            className={field}
+          />
+        ) : (
+          <textarea
+            key={f.key}
+            value={details[f.key] ?? ""}
+            onChange={(e) => setDetails({ ...details, [f.key]: e.target.value })}
+            placeholder={f.label}
+            aria-label={f.label}
+            rows={3}
+            maxLength={1000}
+            className={field}
+          />
+        ),
+      )}
+      <select value={date} onChange={(e) => setDate(e.target.value)} className={field} aria-label="Fecha">
+        {days.map((d) => (
+          <option key={d} value={d}>
+            {longDate.format(parseKey(d))}
+          </option>
+        ))}
+      </select>
+      <div className="flex gap-2">
+        {onCancel && (
+          <button type="button" onClick={onCancel} className="flex-1 rounded-xl border border-stone-300 px-4 py-2 text-sm dark:border-stone-700">
+            Cancelar
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={!valid}
+          className="flex-1 rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40 dark:bg-stone-100 dark:text-stone-900"
+        >
+          Guardar
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function WorkLog({ h, days, entries: list, today }: { h: HobbyConfig; days: string[]; entries: HobbyEntry[]; today: string }) {
+  return (
     <div className="mt-4 flex flex-col gap-3">
       {list.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {list.map((e) => (
             <li key={e.id} className="flex items-start gap-3 rounded-xl bg-stone-50 px-3 py-2 text-sm dark:bg-stone-800/60">
               <span className="text-lg">{h.icon}</span>
-              <span className="flex-1">
-                <span className="font-medium">{e.note || `Sin título`}</span>
-                <span className="block text-xs text-stone-500 first-letter:uppercase">{longDate.format(parseKey(e.date))}</span>
-                {fields.map((f) =>
-                  e.details?.[f.key] ? (
-                    <span key={f.key} className="mt-1 block whitespace-pre-line text-xs text-stone-600 dark:text-stone-400">
-                      <span className="font-medium">{f.label}:</span> {e.details[f.key]}
-                    </span>
-                  ) : null,
-                )}
-              </span>
+              <EntryDetails h={h} e={e} />
               <button
                 onClick={() => {
                   if (confirm("¿Eliminar este registro?")) deleteEntry(h, e.id);
@@ -230,62 +318,62 @@ function WorkLog({
       ) : (
         <p className="text-sm text-stone-400">Aún no hay {h.unit[1]} en este periodo.</p>
       )}
+      {days.length > 0 && <EntryForm h={h} days={days} today={today} />}
+    </div>
+  );
+}
 
-      {days.length > 0 && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!valid) return;
-            const clean = Object.fromEntries(
-              fields.map((f) => [f.key, (details[f.key] ?? "").trim()]).filter(([, v]) => v),
-            );
-            addEntry(h, date, note.trim(), fields.length ? clean : undefined);
-            setNote("");
-            setDetails({});
-          }}
-          className="flex flex-col gap-2 rounded-xl border border-dashed border-stone-300 p-3 dark:border-stone-700"
+/** Casillas por registro: al marcar una vacía se abre el formulario; al desmarcar se elimina el registro. */
+function SlotsLog({ h, days, entries: list, today }: { h: HobbyConfig; days: string[]; entries: HobbyEntry[]; today: string }) {
+  const [open, setOpen] = useState(false);
+  const empty = Math.max(1, (h.goal ?? 1) - list.length);
+  const canAdd = days.length > 0;
+
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      {list.map((e) => (
+        <label
+          key={e.id}
+          className="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-800 dark:bg-emerald-950/40"
         >
-          <p className="text-sm font-medium">Registrar {h.unit[0]}</p>
           <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={h.titleLabel ?? "¿Qué hiciste? (opcional)"}
-            aria-label={h.titleLabel}
-            maxLength={80}
-            className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-fuchsia-400 dark:border-stone-700 dark:bg-stone-900"
+            type="checkbox"
+            checked
+            onChange={() => {
+              if (confirm(`¿Desmarcar y eliminar “${e.note}”?`)) deleteEntry(h, e.id);
+            }}
+            className="mt-0.5 size-5 accent-emerald-500"
           />
-          {fields.map((f) => (
-            <textarea
-              key={f.key}
-              value={details[f.key] ?? ""}
-              onChange={(e) => setDetails({ ...details, [f.key]: e.target.value })}
-              placeholder={f.label}
-              aria-label={f.label}
-              rows={3}
-              maxLength={1000}
-              className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-fuchsia-400 dark:border-stone-700 dark:bg-stone-900"
-            />
-          ))}
-          <select
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
-          >
-            {days.map((d) => (
-              <option key={d} value={d}>
-                {longDate.format(parseKey(d))}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            disabled={!valid}
-            className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40 dark:bg-stone-100 dark:text-stone-900"
-          >
-            Guardar
-          </button>
-        </form>
-      )}
+          <EntryDetails h={h} e={e} />
+        </label>
+      ))}
+      {canAdd &&
+        Array.from({ length: empty }, (_, i) =>
+          open && i === 0 ? (
+            <EntryForm key="form" h={h} days={days} today={today} onSaved={() => setOpen(false)} onCancel={() => setOpen(false)} />
+          ) : (
+            <label
+              key={i}
+              className={`flex items-center gap-3 rounded-xl border border-stone-200 p-3 text-sm dark:border-stone-800 ${
+                open ? "opacity-50" : "cursor-pointer"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={false}
+                disabled={open}
+                onChange={() => setOpen(true)}
+                className="size-5 accent-emerald-500"
+              />
+              <span className="text-stone-500">
+                {list.length + i < (h.goal ?? 0)
+                  ? `${h.unit[0][0].toUpperCase()}${h.unit[0].slice(1)} ${list.length + i + 1}`
+                  : `Otro ${h.unit[0]} (extra)`}
+              </span>
+            </label>
+          ),
+        )}
+      {!canAdd && list.length === 0 && <p className="text-sm text-stone-400">Aún no hay {h.unit[1]} en este periodo.</p>}
     </div>
   );
 }

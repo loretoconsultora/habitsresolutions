@@ -2,12 +2,15 @@
 
 import { type AppState, type HobbyEntry, addDays, daysBetween, newId, setState, todayKey } from "@/lib/store";
 
-export type HobbyId = "guitarra" | "pintura" | "fotografia" | "escultura" | "patinaje";
+export type HobbyId = "guitarra" | "pintura" | "fotografia" | "escultura" | "patinaje" | "podcast";
+
+export type HobbyCategory = "hobbies" | "crecimiento";
 
 export type HobbyConfig = {
   id: HobbyId;
   name: string;
   icon: string;
+  category: HobbyCategory;
   /** Lunes en que empieza el registro; antes de esa fecha la sección está bloqueada. */
   start: string;
   /** Duración de cada periodo en semanas. */
@@ -15,12 +18,13 @@ export type HobbyConfig = {
   /** Registros mínimos por periodo, o null si la meta está por definir. */
   goal: number | null;
   /** "dia": se marcan días (máximo uno por día). "obra": se registran piezas con título. */
-  mode: "dia" | "obra";
+  /** "slots": casillas que al marcarse piden los datos del registro. */
+  mode: "dia" | "obra" | "slots";
   /** Para "obra": etiqueta del campo principal y si es obligatorio. */
   titleLabel?: string;
   titleRequired?: boolean;
   /** Para "obra": campos de texto adicionales. */
-  extraFields?: { key: string; label: string }[];
+  extraFields?: { key: string; label: string; multiline?: boolean }[];
   goalText: string;
   unit: [string, string]; // registro: singular, plural
   periodUnit: [string, string]; // periodo: singular, plural
@@ -35,6 +39,7 @@ export const HOBBIES: HobbyConfig[] = [
     id: "guitarra",
     name: "Guitarra",
     icon: "🎸",
+    category: "hobbies",
     start: "2026-12-14",
     periodWeeks: 1,
     goal: 4,
@@ -50,6 +55,7 @@ export const HOBBIES: HobbyConfig[] = [
     id: "pintura",
     name: "Pintura",
     icon: "🎨",
+    category: "hobbies",
     start: "2026-12-14",
     periodWeeks: 2,
     goal: 1,
@@ -66,6 +72,7 @@ export const HOBBIES: HobbyConfig[] = [
     id: "fotografia",
     name: "Fotografía",
     icon: "📷",
+    category: "hobbies",
     start: "2026-12-14",
     periodWeeks: 1,
     goal: 1,
@@ -87,6 +94,7 @@ export const HOBBIES: HobbyConfig[] = [
     id: "escultura",
     name: "Escultura",
     icon: "🗿",
+    category: "hobbies",
     start: "2027-01-04",
     periodWeeks: 1,
     goal: null,
@@ -103,6 +111,7 @@ export const HOBBIES: HobbyConfig[] = [
     id: "patinaje",
     name: "Patinaje sobre hielo",
     icon: "⛸️",
+    category: "hobbies",
     start: "2027-02-01",
     periodWeeks: 1,
     goal: 1,
@@ -115,6 +124,29 @@ export const HOBBIES: HobbyConfig[] = [
     accent: "cyan",
   },
 ];
+
+HOBBIES.push({
+  id: "podcast",
+  name: "Escuchar Podcast",
+  icon: "🎧",
+  category: "crecimiento",
+  start: "2026-12-14",
+  periodWeeks: 1,
+  goal: 2,
+  mode: "slots",
+  titleLabel: "Título del podcast",
+  titleRequired: true,
+  extraFields: [
+    { key: "autor", label: "Autor", multiline: false },
+    { key: "aprendizajes", label: "Aprendizajes destacados" },
+  ],
+  goalText: "Mínimo 2 capítulos por semana",
+  unit: ["capítulo", "capítulos"],
+  periodUnit: ["semana", "semanas"],
+  streakText: "escuchando podcasts",
+  color: "from-teal-100 to-emerald-50 dark:from-teal-950/60 dark:to-stone-900",
+  accent: "teal",
+});
 
 export function getHobby(id: HobbyId): HobbyConfig {
   return HOBBIES.find((h) => h.id === id)!;
