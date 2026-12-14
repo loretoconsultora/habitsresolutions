@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { parseKey, setName, todayKey, useAppState } from "@/lib/store";
-import { congratsText, isMomentDone, reachedMilestone, skincareStreak } from "@/lib/skincare";
+import { congratsText, isMomentDone, reachedMilestone, routineFor, skincareStreak } from "@/lib/skincare";
 
 const longDate = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" });
 
@@ -60,6 +60,7 @@ export default function Home() {
           title="Skin Care"
           color="from-rose-100 to-pink-50 dark:from-rose-950/60 dark:to-stone-900"
         >
+          <p className="mb-2 text-sm text-rose-700 dark:text-rose-300">Hoy: {routineFor(today).focus}</p>
           <div className="flex gap-3 text-sm">
             <span className={isMomentDone(entry, "am") ? "" : "opacity-40"}>☀️ {isMomentDone(entry, "am") ? "Hecha" : "Pendiente"}</span>
             <span className={isMomentDone(entry, "pm") ? "" : "opacity-40"}>🌙 {isMomentDone(entry, "pm") ? "Hecha" : "Pendiente"}</span>

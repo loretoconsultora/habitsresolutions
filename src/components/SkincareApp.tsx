@@ -150,6 +150,11 @@ export default function SkincareApp() {
           {selected === today ? "Hoy · " : ""}
           {longDate.format(parseKey(selected))}
         </h2>
+        <p className="-mt-2 text-sm">
+          <span className="rounded-full bg-rose-100 px-3 py-1 font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+            Enfoque: {routine.focus}
+          </span>
+        </p>
         {!editable && (
           <p className="rounded-xl bg-stone-100 p-3 text-sm text-stone-500 dark:bg-stone-900">
             {selected < SKINCARE_START
@@ -177,7 +182,7 @@ export default function SkincareApp() {
                   {done && <span className="text-xs font-medium text-emerald-600">Realizada ✓</span>}
                 </div>
                 <ul className="flex flex-col gap-2">
-                  {routine[m.id].map((step) => {
+                  {routine[m.id].map(({ name: step, optional }) => {
                     const checked = !!entry?.steps.includes(step);
                     return (
                       <li key={step}>
@@ -189,12 +194,20 @@ export default function SkincareApp() {
                             onChange={() => toggleStep(selected, m.id, step)}
                             className="size-4 accent-rose-500"
                           />
-                          <span className={checked ? "text-stone-400 line-through" : ""}>{step}</span>
+                          <span className={checked ? "text-stone-400 line-through" : ""}>
+                            {step}
+                            {optional && <span className="ml-1 text-xs text-stone-400">(opcional)</span>}
+                          </span>
                         </label>
                       </li>
                     );
                   })}
                 </ul>
+                {m.id === "pm" && routine.note && (
+                  <p className="mt-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                    💡 {routine.note}
+                  </p>
+                )}
                 <button
                   onClick={() => toggleMoment(selected, m.id)}
                   disabled={!editable}

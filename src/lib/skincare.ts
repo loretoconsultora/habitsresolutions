@@ -3,7 +3,8 @@
 import { type AppState, type SkincareDay, addDays, parseKey, setState, todayKey } from "@/lib/store";
 
 export type Moment = "am" | "pm";
-export type DayRoutine = { am: string[]; pm: string[] };
+export type Step = { name: string; optional?: boolean };
+export type DayRoutine = { focus: string; am: Step[]; pm: Step[]; note?: string };
 
 /** Primer día del registro de skin care. Antes de esta fecha no se cuenta nada. */
 export const SKINCARE_START = "2026-12-12";
@@ -11,23 +12,48 @@ export const SKINCARE_START = "2026-12-12";
 /** Hitos de racha que reciben reconocimiento. */
 export const MILESTONES = [3, 5, 7, 30];
 
-/**
- * Rutina por día de la semana (0 = domingo … 6 = sábado).
- * PROVISIONAL: se reemplaza con la rutina real.
- */
-const BASE: DayRoutine = {
-  am: ["Limpiador suave", "Tónico", "Sérum", "Hidratante", "Protector solar"],
-  pm: ["Desmaquillante", "Limpiador", "Tratamiento", "Contorno de ojos", "Hidratante"],
-};
+const step = (name: string): Step => ({ name });
+const optional = (name: string): Step => ({ name, optional: true });
 
+const MANANA: Step[] = [
+  step("Limpiador"),
+  step("Ácido hialurónico"),
+  step("Crema de día"),
+  step("Protector solar"),
+];
+
+const NOCHE_RECUPERACION: Step[] = [step("Limpiador"), step("Ácido hialurónico"), step("Crema de noche")];
+
+/** Rutina por día de la semana (0 = domingo … 6 = sábado). */
 export const WEEKLY_ROUTINE: Record<number, DayRoutine> = {
-  0: BASE,
-  1: BASE,
-  2: BASE,
-  3: BASE,
-  4: BASE,
-  5: BASE,
-  6: BASE,
+  1: {
+    focus: "Hidratación",
+    am: [
+      step("Limpiador Effaclar"),
+      step("Sérum ácido hialurónico"),
+      optional("Crema de día L'Oréal (si la necesitas)"),
+      step("Protector solar FPS 50+"),
+    ],
+    pm: [step("Limpiador Effaclar"), step("Sérum ácido hialurónico"), step("Crema de noche L'Oréal")],
+  },
+  2: { focus: "Hidratación", am: MANANA, pm: NOCHE_RECUPERACION },
+  3: {
+    focus: "Retinol",
+    am: MANANA,
+    pm: [step("Limpiador"), step("Retinol L'Oréal Revitalift"), step("Crema de noche")],
+  },
+  4: { focus: "Recuperación", am: MANANA, pm: NOCHE_RECUPERACION },
+  5: { focus: "Recuperación", am: MANANA, pm: NOCHE_RECUPERACION },
+  6: {
+    focus: "Exfoliación opcional",
+    am: MANANA,
+    pm: [
+      optional("Effaclar Sérum Concentrado (si tu piel está completamente recuperada)"),
+      step("Crema hidratante"),
+    ],
+    note: "Si tienes resequedad o sensibilidad, omite el exfoliante y solamente hidrata.",
+  },
+  0: { focus: "Recuperación", am: MANANA, pm: NOCHE_RECUPERACION },
 };
 
 export function routineFor(day: string): DayRoutine {
@@ -52,8 +78,8 @@ export function toggleStep(day: string, m: Moment, step: string) {
     const entry = s.skincare.log[day] ?? {};
     const prev = entry[m]?.steps ?? [];
     const steps = prev.includes(step) ? prev.filter((x) => x !== step) : [...prev, step];
-    const all = routineFor(day)[m];
-    const done = all.every((x) => steps.includes(x));
+    const required = routineFor(day)[m].filter((x) => !x.optional);
+    const done = required.every((x) => steps.includes(x.name));
     return writeDay(s, day, { ...entry, [m]: { steps, done } });
   });
 }
@@ -63,7 +89,7 @@ export function toggleMoment(day: string, m: Moment) {
   setState((s) => {
     const entry = s.skincare.log[day] ?? {};
     const done = !entry[m]?.done;
-    return writeDay(s, day, { ...entry, [m]: { steps: done ? [...routineFor(day)[m]] : [], done } });
+    return writeDay(s, day, { ...entry, [m]: { steps: done ? routineFor(day)[m].map((x) => x.name) : [], done } });
   });
 }
 
