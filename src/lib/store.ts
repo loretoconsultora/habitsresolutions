@@ -214,14 +214,55 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function setState(updater: (s: AppState) => AppState) {
-  const next = updater(getSnapshot());
+/** Se llama después de cada cambio hecho por la persona (lo usa la sincronización con la nube). */
+let onLocalChange: ((s: AppState) => void) | null = null;
+export function setChangeHandler(fn: ((s: AppState) => void) | null) {
+  onLocalChange = fn;
+}
+
+function write(next: AppState) {
   window.localStorage.setItem(KEY, JSON.stringify(next));
   listeners.forEach((l) => l());
 }
 
+export function setState(updater: (s: AppState) => AppState) {
+  const next = updater(getSnapshot());
+  write(next);
+  onLocalChange?.(next);
+}
+
 export function replaceState(value: unknown) {
   setState(() => sanitize(value));
+}
+
+/** Reemplaza los datos locales con los de la nube, sin volver a subirlos. */
+export function loadFromCloud(value: unknown) {
+  write(sanitize(value));
+}
+
+/** Datos locales actuales (para subirlos al crear un perfil). */
+export function currentState(): AppState {
+  return getSnapshot();
+}
+
+/** Borra los datos de este navegador (al cerrar sesión). */
+export function clearLocal() {
+  window.localStorage.removeItem(KEY);
+  listeners.forEach((l) => l());
+}
+
+/** ¿Hay registros guardados en este navegador? */
+export function hasLocalData(s: AppState): boolean {
+  return (
+    s.habits.length > 0 ||
+    s.resolutions.length > 0 ||
+    Object.keys(s.skincare.log).length > 0 ||
+    s.exercise.gym.length > 0 ||
+    s.exercise.extras.length > 0 ||
+    Object.keys(s.exercise.arms).length > 0 ||
+    Object.values(s.hobbies).some((l) => l.length > 0) ||
+    s.reading.books.length > 0
+  );
 }
 
 /** Devuelve null durante el render en servidor e hidratación; luego el estado guardado. */

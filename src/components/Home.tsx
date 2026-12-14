@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { logout, useSync } from "@/lib/sync";
 import { type AppState, parseKey, setName, todayKey, useAppState, weekStart } from "@/lib/store";
 import { MIN_PAGES, currentBook, readOn, readingStreak } from "@/lib/reading";
 import { GYM_WEEKLY_GOAL, armsDone, gymCount, recommendations } from "@/lib/exercise";
@@ -30,6 +31,7 @@ function greeting(hour: number) {
 
 export default function Home() {
   const state = useAppState();
+  const { session } = useSync();
   const [editing, setEditing] = useState(false);
 
   if (!state) return <div className="py-24 text-center text-stone-400">Cargando…</div>;
@@ -53,9 +55,20 @@ export default function Home() {
         </h1>
         <p className="mt-1 text-stone-500">
           Te damos la bienvenida a tu espacio de bienestar.{" "}
-          <button onClick={() => setEditing(true)} className="text-sm underline underline-offset-2 hover:text-stone-800">
-            Cambiar nombre
-          </button>
+          {session.status === "in" ? (
+            <button
+              onClick={() => {
+                if (confirm("¿Cambiar de perfil? Tus registros quedan guardados en la nube.")) logout();
+              }}
+              className="text-sm underline underline-offset-2 hover:text-stone-800"
+            >
+              Cambiar de perfil
+            </button>
+          ) : (
+            <button onClick={() => setEditing(true)} className="text-sm underline underline-offset-2 hover:text-stone-800">
+              Cambiar nombre
+            </button>
+          )}
         </p>
       </header>
 

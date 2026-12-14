@@ -26,7 +26,19 @@ Todas las rachas (días o semanas seguidas) muestran una felicitación al llegar
 
 - **Hábitos y Propósitos** (`/habitos`): propósitos de Año Nuevo, hábitos diarios, rachas y un mapa de las últimas 12 semanas.
 
-Los datos se guardan en el navegador (`localStorage`). Desde Hábitos → Progreso se puede descargar y restaurar una copia en JSON.
+## Perfiles y datos en la nube
+
+Al abrir la app aparece la lista de perfiles. Cada persona entra tocando su nombre y escribiendo su PIN de 4 dígitos, y ve su registro desde cualquier dispositivo. Tras 5 intentos fallidos el perfil se bloquea 15 minutos.
+
+Los datos se guardan en **Vercel Blob** (privado), un archivo por perfil en `profiles/<id>.json`, a través de las rutas `/api/*`. El PIN se guarda cifrado (scrypt) y la sesión es una cookie firmada.
+
+Para activarlo en Vercel: **Storage → Create → Blob** y conectarlo a este proyecto. Eso agrega la variable `BLOB_READ_WRITE_TOKEN`; no hace falta nada más. Mientras no esté conectado, la app guarda solo en el navegador (`localStorage`), como antes.
+
+En desarrollo local se puede usar una carpeta en lugar de Blob:
+
+```bash
+BLOB_LOCAL_DIR=./.blob-local npm run dev
+```
 
 La rutina de skin care se define en `src/lib/skincare.ts` (`WEEKLY_ROUTINE`).
 
