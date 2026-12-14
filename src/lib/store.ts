@@ -1,0 +1,246 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+export type Habit = {
+  id: string;
+  name: string;
+  emoji: string;
+  resolutionId: string | null;
+  createdAt: string; // YYYY-MM-DD
+  done: string[]; // fechas YYYY-MM-DD en que se cumplió
+};
+
+export type Resolution = {
+  id: string;
+  title: string;
+  category: string;
+  why: string;
+  createdAt: string;
+  achieved: boolean;
+};
+
+export type RoutineEntry = { steps: string[]; done: boolean };
+export type SkincareDay = { am?: RoutineEntry; pm?: RoutineEntry };
+
+export type AppState = {
+  version: 1;
+  profile: { name: string };
+  habits: Habit[];
+  resolutions: Resolution[];
+  skincare: { log: Record<string, SkincareDay> };
+};
+
+const KEY = "habitsresolutions:v1";
+const EMPTY: AppState = {
+  version: 1,
+  profile: { name: "" },
+  habits: [],
+  resolutions: [],
+  skincare: { log: {} },
+};
+
+export const CATEGORIES = [
+  "Salud",
+  "Mente",
+  "Finanzas",
+  "Trabajo",
+  "Relaciones",
+  "Aprendizaje",
+  "Hogar",
+  "Otro",
+];
+
+// ---------- Fechas (siempre en hora local) ----------
+
+export function dateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function parseKey(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function addDays(key: string, n: number): string {
+  const d = parseKey(key);
+  d.setDate(d.getDate() + n);
+  return dateKey(d);
+}
+
+export function todayKey(): string {
+  return dateKey(new Date());
+}
+
+export function lastNDays(n: number, end = todayKey()): string[] {
+  const out: string[] = [];
+  for (let i = n - 1; i >= 0; i--) out.push(addDays(end, -i));
+  return out;
+}
+
+// ---------- Rachas ----------
+
+export function currentStreak(habit: Habit, today = todayKey()): number {
+  const set = new Set(habit.done);
+  let day = set.has(today) ? today : addDays(today, -1);
+  let n = 0;
+  while (set.has(day)) {
+    n++;
+    day = addDays(day, -1);
+  }
+  return n;
+}
+
+export function bestStreak(habit: Habit): number {
+  const days = [...new Set(habit.done)].sort();
+  let best = 0;
+  let run = 0;
+  let prev: string | null = null;
+  for (const d of days) {
+    run = prev && addDays(prev, 1) === d ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  return best;
+}
+
+/** Porcentaje de días cumplidos en los últimos `n` días (contando desde que existe el hábito). */
+export function completionRate(habit: Habit, n: number, today = todayKey()): number {
+  const days = lastNDays(n, today).filter((d) => d >= habit.createdAt);
+  if (days.length === 0) return 0;
+  const set = new Set(habit.done);
+  return days.filter((d) => set.has(d)).length / days.length;
+}
+
+// ---------- Almacenamiento en localStorage ----------
+
+let cache: { raw: string | null; state: AppState } = { raw: null, state: EMPTY };
+const listeners = new Set<() => void>();
+
+function sanitize(value: unknown): AppState {
+  if (!value || typeof value !== "object") return EMPTY;
+  const v = value as Partial<AppState>;
+  const log = v.skincare?.log;
+  return {
+    version: 1,
+    profile: { name: typeof v.profile?.name === "string" ? v.profile.name : "" },
+    habits: Array.isArray(v.habits) ? v.habits : [],
+    resolutions: Array.isArray(v.resolutions) ? v.resolutions : [],
+    skincare: { log: log && typeof log === "object" && !Array.isArray(log) ? log : {} },
+  };
+}
+
+function getSnapshot(): AppState {
+  const raw = window.localStorage.getItem(KEY);
+  if (raw !== cache.raw) {
+    let state = EMPTY;
+    try {
+      state = raw ? sanitize(JSON.parse(raw)) : EMPTY;
+    } catch {
+      state = EMPTY;
+    }
+    cache = { raw, state };
+  }
+  return cache.state;
+}
+
+function getServerSnapshot(): AppState | null {
+  return null;
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === KEY) listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export function setState(updater: (s: AppState) => AppState) {
+  const next = updater(getSnapshot());
+  window.localStorage.setItem(KEY, JSON.stringify(next));
+  listeners.forEach((l) => l());
+}
+
+export function replaceState(value: unknown) {
+  setState(() => sanitize(value));
+}
+
+/** Devuelve null durante el render en servidor e hidratación; luego el estado guardado. */
+export function useAppState(): AppState | null {
+  return useSyncExternalStore<AppState | null>(subscribe, getSnapshot, getServerSnapshot);
+}
+
+export function newId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+// ---------- Acciones ----------
+
+export function addHabit(name: string, emoji: string, resolutionId: string | null) {
+  setState((s) => ({
+    ...s,
+    habits: [
+      ...s.habits,
+      { id: newId(), name, emoji: emoji || "✅", resolutionId, createdAt: todayKey(), done: [] },
+    ],
+  }));
+}
+
+export function toggleHabitDay(id: string, day: string) {
+  setState((s) => ({
+    ...s,
+    habits: s.habits.map((h) =>
+      h.id !== id
+        ? h
+        : {
+            ...h,
+            // si se marca un día anterior a su creación, se adelanta la fecha de creación
+            createdAt: day < h.createdAt ? day : h.createdAt,
+            done: h.done.includes(day) ? h.done.filter((d) => d !== day) : [...h.done, day],
+          },
+    ),
+  }));
+}
+
+export function deleteHabit(id: string) {
+  setState((s) => ({ ...s, habits: s.habits.filter((h) => h.id !== id) }));
+}
+
+export function addResolution(title: string, category: string, why: string) {
+  setState((s) => ({
+    ...s,
+    resolutions: [
+      ...s.resolutions,
+      { id: newId(), title, category, why, createdAt: todayKey(), achieved: false },
+    ],
+  }));
+}
+
+export function toggleResolutionAchieved(id: string) {
+  setState((s) => ({
+    ...s,
+    resolutions: s.resolutions.map((r) => (r.id === id ? { ...r, achieved: !r.achieved } : r)),
+  }));
+}
+
+export function deleteResolution(id: string) {
+  setState((s) => ({
+    ...s,
+    resolutions: s.resolutions.filter((r) => r.id !== id),
+    habits: s.habits.map((h) => (h.resolutionId === id ? { ...h, resolutionId: null } : h)),
+  }));
+}
+
+export function setName(name: string) {
+  setState((s) => ({ ...s, profile: { ...s.profile, name } }));
+}
